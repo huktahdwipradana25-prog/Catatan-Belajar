@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#146B5C">
+<title>Log · Belajar</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+:root{
+  --bg:#F3F6F1; --grid:#DCE4D8; --surface:#FFFFFF; --surfaceAlt:#FBFCFA;
+  --ink:#1B241F; --ink2:#33413A; --muted:#6C7A73;
+  --accent:#146B5C; --accentDark:#0E4F44; --accentSoft:#DCEEE9;
+  --warn:#B4423A; --warnSoft:#F7E3E0;
+  --leather:#8B5E34; --leatherSoft:#F0E6DA;
+  --mono:'IBM Plex Mono','Courier New',monospace;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+input,textarea,button,select{font-family:inherit;}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;}
+button{cursor:pointer;}
+#app{display:flex;flex-direction:column;min-height:100vh;max-width:520px;margin:0 auto;}
+
+.topbar{padding:18px 16px 10px;display:flex;align-items:baseline;justify-content:space-between;}
+.brand-title{font-family:var(--mono);font-weight:700;font-size:19px;letter-spacing:-0.02em;color:var(--accentDark);}
+.brand-title .dot{color:var(--leather);}
+.save-status{font-size:11.5px;color:var(--muted);margin-top:1px;}
+.reset-btn{background:none;border:none;color:var(--muted);display:flex;align-items:center;gap:4px;font-size:11.5px;padding:4px;}
+
+.alarm-banner{display:none;background:var(--warn);color:#fff;padding:12px 16px;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;animation:pulseBg 1s infinite alternate;}
+.alarm-banner button{background:#fff;color:var(--warn);border:none;border-radius:7px;padding:7px 14px;font-weight:700;font-size:13px;}
+@keyframes pulseBg{ from{background:var(--warn);} to{background:#8f2e27;} }
+
+.reset-confirm{margin:0 16px 10px;background:var(--warnSoft);border:1px solid var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;}
+.reset-confirm p{color:var(--ink2);margin:0 0 8px;}
+.row-gap{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+
+.btn{border:none;border-radius:7px;padding:8px 13px;font-size:12.5px;font-weight:600;}
+.btn-accent{background:var(--accent);color:#fff;}
+.btn-warn{background:var(--warn);color:#fff;}
+.btn-warn-soft{background:var(--warnSoft);color:var(--warn);display:inline-flex;align-items:center;gap:5px;}
+.btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--muted);}
+
+.content{flex:1;overflow-y:auto;padding:4px 16px 96px;}
+
+.month-nav{display:flex;align-items:center;justify-content:space-between;margin:10px 0 14px;}
+.icon-btn{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:7px 11px;font-size:16px;color:var(--ink2);}
+.month-label{font-family:var(--mono);font-weight:700;font-size:17px;text-align:center;}
+.today-link{background:none;border:none;color:var(--accent);font-size:11px;padding:0;}
+
+.section-label{font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:6px;letter-spacing:0.03em;}
+.weekly-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:14px;}
+.day-chip{width:100%;background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:7px 4px;text-align:center;}
+.day-chip.active{background:var(--accentSoft);border-color:var(--accent);}
+.day-chip .dname{font-size:10.5px;font-family:var(--mono);color:var(--muted);font-weight:600;}
+.day-chip .dsubj{font-size:10.5px;color:#B4BDB6;margin-top:2px;line-height:1.2;word-break:break-word;}
+.day-chip.active .dsubj{color:var(--accentDark);}
+.day-edit{background:var(--surface);border:1px solid var(--accent);border-radius:8px;padding:5px;}
+.day-edit input{width:100%;border:none;font-size:11px;padding:2px;}
+
+.cal-card{background:var(--surface);border-radius:12px;border:1px solid var(--grid);padding:10px;}
+.cal-head{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:4px;}
+.cal-head div{text-align:center;font-size:10.5px;font-family:var(--mono);color:var(--muted);font-weight:600;padding:4px 0;}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px;}
+.cal-cell{position:relative;aspect-ratio:1;min-height:46px;background:var(--surfaceAlt);border:1px solid var(--grid);border-radius:8px;padding:3px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;}
+.cal-cell.out{opacity:0.35;border-color:transparent;background:transparent;}
+.cal-cell.checked{background:var(--accentSoft);}
+.cal-cell.today{border:1.5px solid var(--leather);}
+.cal-num{font-family:var(--mono);font-size:11px;color:var(--ink2);font-weight:500;}
+.cal-cell.checked .cal-num{color:var(--accentDark);}
+.cal-cell.today .cal-num{font-weight:700;}
+.cal-subj{font-size:8px;color:var(--muted);line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:left;}
+.stamp{position:absolute;top:-5px;right:-5px;background:var(--accent);border-radius:50%;width:17px;height:17px;display:flex;align-items:center;justify-content:center;transform:rotate(-8deg);box-shadow:0 1px 2px rgba(0,0,0,.25);color:#fff;font-size:11px;font-weight:700;}
+
+.stats-line{margin-top:10px;font-size:12px;color:var(--muted);text-align:center;}
+.stats-line b{font-family:var(--mono);color:var(--accentDark);font-weight:700;}
+.stats-total{margin-top:4px;font-size:12px;color:var(--muted);text-align:center;padding-top:8px;border-top:1px dashed var(--grid);}
+.stats-total b{font-family:var(--mono);color:var(--leather);font-weight:700;}
+
+.page-title{font-family:var(--mono);font-weight:700;font-size:19px;margin:6px 0 14px;}
+.empty-hint{font-size:13px;color:var(--muted);margin-bottom:14px;}
+.back-btn{background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;padding:4px 0;margin-bottom:2px;}
+
+.subject-card,.material-row{width:100%;text-align:left;background:var(--surface);border:1px solid var(--grid);border-radius:10px;padding:13px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.subject-card .sname{font-size:15px;font-weight:600;}
+.subject-card .scount{font-size:12px;color:var(--muted);margin-top:2px;}
+.material-row{padding:11px 12px;gap:10px;}
+.material-row .mtitle{font-size:14px;font-weight:600;color:var(--ink);}
+.material-row .mpreview{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.icon-emoji{font-size:16px;color:var(--leather);flex-shrink:0;}
+
+.add-row-btn{width:100%;background:var(--leatherSoft);border:1px dashed var(--leather);color:var(--leather);border-radius:10px;padding:12px 0;font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;}
+
+.form-box{background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:12px;}
+.form-box input, .form-box textarea{width:100%;border:1px solid var(--grid);border-radius:7px;padding:8px 10px;font-size:14px;margin-bottom:8px;}
+.form-box textarea{min-height:90px;font-size:13.5px;}
+
+.material-title-input{width:100%;font-family:var(--mono);font-weight:700;font-size:18px;border:none;background:transparent;padding:8px 2px;color:var(--ink);}
+.material-content{width:100%;min-height:260px;border:1px solid var(--grid);border-radius:10px;padding:14px 12px;font-size:14.5px;line-height:26px;background:var(--surface);color:var(--ink2);background-image:repeating-linear-gradient(transparent,transparent 25px,var(--grid) 26px);resize:vertical;}
+
+.danger-zone{margin-top:24px;padding-top:14px;border-top:1px dashed var(--grid);}
+
+.mode-switch{display:flex;gap:8px;margin:10px 0 4px;}
+.mode-btn{flex:1;background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:9px 0;font-size:13px;font-weight:600;color:var(--muted);}
+.mode-btn.active{background:var(--accentSoft);border-color:var(--accent);color:var(--accentDark);}
+.mode-btn:disabled{opacity:0.55;cursor:not-allowed;}
+
+.timer-wrap{text-align:center;padding:14px 0 8px;}
+.timer-display{font-family:var(--mono);font-size:52px;font-weight:700;color:var(--accentDark);letter-spacing:0.02em;}
+.timer-status{font-size:12.5px;color:var(--muted);margin-top:4px;margin-bottom:20px;}
+.timer-actions{display:flex;gap:10px;justify-content:center;margin-bottom:10px;}
+.timer-btn{border:none;border-radius:10px;padding:12px 22px;font-size:14px;font-weight:600;}
+.timer-btn.start{background:var(--accent);color:#fff;}
+.timer-btn.pause{background:var(--leatherSoft);color:var(--leather);}
+.timer-btn.stop{background:var(--warnSoft);color:var(--warn);}
+
+.config-box{margin-top:10px;}
+.number-input{width:80px;border:1px solid var(--grid);border-radius:7px;padding:8px 10px;font-size:14px;}
+.select-input{width:100%;border:1px solid var(--grid);border-radius:7px;padding:8px 10px;font-size:14px;margin-bottom:8px;}
+
+.history-title{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:0.03em;margin:18px 0 8px;}
+.history-item{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--grid);border-radius:9px;padding:10px 13px;margin-bottom:6px;font-size:13.5px;}
+.history-item .hdate{color:var(--ink2);}
+.history-item .hdur{font-family:var(--mono);font-weight:700;color:var(--accentDark);}
+.grand-total{margin-top:14px;background:var(--leatherSoft);border:1px solid var(--leather);border-radius:10px;padding:14px;text-align:center;}
+.grand-total .gtlabel{font-size:11.5px;color:var(--leather);font-family:var(--mono);letter-spacing:0.03em;}
+.grand-total .gtval{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--leather);margin-top:2px;}
+
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;background:var(--surface);border-top:1px solid var(--grid);display:flex;padding-bottom:env(safe-area-inset-bottom);}
+.nav-btn{flex:1;background:none;border:none;padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);}
+.nav-btn.active{color:var(--accent);}
+.nav-btn .navicon{font-size:18px;}
+.nav-btn .navlabel{font-size:11px;font-family:var(--mono);}
+.nav-btn.active .navlabel{font-weight:600;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div>
+      <div class="brand-title">log<span class="dot">·</span>belajar</div>
+      <div class="save-status" id="saveStatusText">tersimpan di perangkat</div>
+    </div>
+    <button class="reset-btn" id="resetToggleBtn">↺ reset</button>
+  </div>
+  <div id="alarmBanner" class="alarm-banner"></div>
+  <div id="resetConfirmSlot"></div>
+  <div class="content" id="content"></div>
+  <div class="bottom-nav">
+    <button class="nav-btn" data-tab="kalender"><span class="navicon">📅</span><span class="navlabel">Jadwal</span></button>
+    <button class="nav-btn" data-tab="catatan"><span class="navicon">📖</span><span class="navlabel">Catatan</span></button>
+    <button class="nav-btn" data-tab="timer"><span class="navicon">⏱</span><span class="navlabel">Timer</span></button>
+  </div>
+</div>
+
+<script>
+// ---------- STORAGE ----------
+const LS = { weekly:'lb_weeklyPattern', checked:'lb_checkedDates', subjects:'lb_subjects', timer:'lb_timerState', sessions:'lb_sessions', settings:'lb_timerSettings' };
+function loadJSON(key, fallback){ try{ const v=localStorage.getItem(key); return v?JSON.parse(v):fallback; }catch(e){ return fallback; } }
+function saveJSON(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); return true; }catch(e){ return false; } }
+function setSaveStatus(ok, msg){
+  const el = document.getElementById('saveStatusText');
+  if(!el) return;
+  el.textContent = ok ? 'tersimpan di perangkat' : (msg || 'gagal menyimpan (penyimpanan penuh/diblokir)');
+  el.style.color = ok ? '' : 'var(--warn)';
+}
+function persistWeekly(){ setSaveStatus(saveJSON(LS.weekly, weeklyPattern)); }
+function persistChecked(){ setSaveStatus(saveJSON(LS.checked, checkedDates)); }
+function persistSubjects(){ setSaveStatus(saveJSON(LS.subjects, subjects)); }
+function persistTimer(){ setSaveStatus(saveJSON(LS.timer, timerState)); }
+function persistSessions(){ setSaveStatus(saveJSON(LS.sessions, sessions)); }
+function persistTimerSettings(){
+  const ok = saveJSON(LS.settings, timerSettings);
+  timerSettings.customSoundPersisted = ok ? true : false;
+  setSaveStatus(ok, ok ? null : 'file nada terlalu besar, tidak tersimpan permanen');
+}
+
+let saveDebounce = null;
+function scheduleSave(fn){ clearTimeout(saveDebounce); saveDebounce = setTimeout(fn, 400); }
+
+// ---------- STATE ----------
+let weeklyPattern = loadJSON(LS.weekly, {});
+let checkedDates = loadJSON(LS.checked, {});
+let subjects = loadJSON(LS.subjects, []);
+let timerState = loadJSON(LS.timer, {status:'idle', startTs:null, accumulatedMs:0, targetMs:null});
+let sessions = loadJSON(LS.sessions, []);
+let timerSettings = loadJSON(LS.settings, {mode:'countup', countdownMinutes:25, soundType:'beep', customSoundName:null, customSoundDataUrl:null, customSoundPersisted:true});
+
+let countdownMinutesVal = String(timerSettings.countdownMinutes || 25);
+
+let currentTab = 'kalender';
+let viewDate = new Date(); viewDate.setDate(1); viewDate.setHours(0,0,0,0);
+let editingDayIdx = null;
+let dayInputVal = '';
+let selectedSubjectId = null;
+let selectedMaterialId = null;
+let addingSubject = false;
+let newSubjectVal = '';
+let addingMaterial = false;
+let materialTitleVal = '';
+let materialContentVal = '';
+let pendingDelete = null;
+let showResetConfirm = false;
+
+let audioCtx = null;
+let ringIntervalId = null;
+let alarmAudioEl = null;
+
+// ---------- HELPERS ----------
+const DAY_SHORT = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function toKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function dayIndexMon(d){ return (d.getDay()+6)%7; }
+function genId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(str){ const d=document.createElement('div'); d.textContent = str==null?'':String(str); return d.innerHTML; }
+function startOfMonth(d){ return new Date(d.getFullYear(), d.getMonth(), 1); }
+function daysInMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, 0).getDate(); }
+function buildWeeks(vd){
+  const first = startOfMonth(vd);
+  const firstIdx = dayIndexMon(first);
+  const total = daysInMonth(vd);
+  const cells = [];
+  for(let i=0;i<firstIdx;i++){ const d=new Date(first); d.setDate(d.getDate()-(firstIdx-i)); cells.push({date:d,inMonth:false}); }
+  for(let day=1; day<=total; day++){ cells.push({date:new Date(vd.getFullYear(), vd.getMonth(), day), inMonth:true}); }
+  while(cells.length % 7 !== 0){ const last=cells[cells.length-1].date; const d=new Date(last); d.setDate(d.getDate()+1); cells.push({date:d, inMonth:false}); }
+  const weeks=[]; for(let i=0;i<cells.length;i+=7) weeks.push(cells.slice(i,i+7));
+  return weeks;
+}
+function formatDuration(ms){
+  const totalSec = Math.max(0, Math.floor(ms/1000));
+  const h = Math.floor(totalSec/3600), m = Math.floor((totalSec%3600)/60), s = totalSec%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function formatDurationHuman(ms){
+  const totalMin = Math.round(ms/60000);
+  const h = Math.floor(totalMin/60), m = totalMin%60;
+  if(h>0) return `${h}j ${m}m`;
+  return `${m}m`;
+}
+function formatDateKeyLong(key){
+  const [y,m,d] = key.split('-').map(Number);
+  return `${d} ${MONTHS[m-1]} ${y}`;
+}
+function getElapsedMs(){
+  if(timerState.status==='running') return timerState.accumulatedMs + (Date.now()-timerState.startTs);
+  return timerState.accumulatedMs;
+}
+
+// ---------- ACTIONS: JADWAL ----------
+function toggleDate(key){
+  const next = {...checkedDates};
+  if(next[key]) delete next[key]; else next[key] = true;
+  checkedDates = next;
+  persistChecked();
+  renderContent();
+}
+function openDayEdit(idx){ editingDayIdx = idx; dayInputVal = weeklyPattern[idx] || ''; renderContent(); }
+function saveDayPattern(idx){
+  if(editingDayIdx !== idx) return;
+  const val = (dayInputVal||'').trim();
+  const next = {...weeklyPattern};
+  if(val) next[idx] = val; else delete next[idx];
+  weeklyPattern = next;
+  editingDayIdx = null;
+  persistWeekly();
+  renderContent();
+}
+function cancelDayEdit(){ editingDayIdx = null; renderContent(); }
+
+// ---------- ACTIONS: CATATAN ----------
+function addSubject(){
+  const name = (newSubjectVal||'').trim();
+  if(!name) return;
+  subjects = [...subjects, {id:genId(), name, materials:[]}];
+  newSubjectVal=''; addingSubject=false;
+  persistSubjects();
+  renderContent();
+}
+function deleteSubject(id){
+  subjects = subjects.filter(s=>s.id!==id);
+  if(selectedSubjectId===id){ selectedSubjectId=null; selectedMaterialId=null; }
+  pendingDelete=null;
+  persistSubjects();
+  renderContent();
+}
+function addMaterial(subjectId){
+  const title = (materialTitleVal||'').trim();
+  if(!title) return;
+  subjects = subjects.map(s => s.id===subjectId ? {...s, materials:[...s.materials, {id:genId(), title, content: materialContentVal, updatedAt: Date.now()}]} : s);
+  materialTitleVal=''; materialContentVal=''; addingMaterial=false;
+  persistSubjects();
+  renderContent();
+}
+function updateMaterialField(subjectId, materialId, field, value){
+  subjects = subjects.map(s => s.id!==subjectId ? s : {...s, materials: s.materials.map(m => m.id===materialId ? {...m, [field]: value, updatedAt: Date.now()} : m)});
+  scheduleSave(persistSubjects);
+}
+function deleteMaterial(subjectId, materialId){
+  subjects = subjects.map(s => s.id!==subjectId ? s : {...s, materials: s.materials.filter(m=>m.id!==materialId)});
+  selectedMaterialId=null; pendingDelete=null;
+  persistSubjects();
+  renderContent();
+}
+
+// ---------- SOUND ----------
+function ensureAudioCtx(){
+  if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+  if(audioCtx.state==='suspended'){ audioCtx.resume(); }
+  return audioCtx;
+}
+function beepOnce(ctx, freq, startTime, duration){
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.frequency.value = freq;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.4, startTime+0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime+duration);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(startTime); osc.stop(startTime+duration+0.02);
+}
+function playTone(type){
+  const ctx = ensureAudioCtx();
+  const now = ctx.currentTime;
+  if(type==='bell'){ beepOnce(ctx,1200,now,0.05); beepOnce(ctx,900,now+0.15,0.35); }
+  else if(type==='alarm'){ beepOnce(ctx,660,now,0.12); beepOnce(ctx,660,now+0.18,0.12); beepOnce(ctx,660,now+0.36,0.12); }
+  else { beepOnce(ctx,880,now,0.18); }
+}
+function testSoundPreview(){
+  ensureAudioCtx();
+  if(timerSettings.soundType==='custom' && timerSettings.customSoundDataUrl){
+    const a = new Audio(timerSettings.customSoundDataUrl); a.play().catch(()=>{});
+  } else {
+    playTone(timerSettings.soundType);
+  }
+}
+function startRinging(){
+  stopRinging();
+  if(timerSettings.soundType==='custom' && timerSettings.customSoundDataUrl){
+    if(!alarmAudioEl) alarmAudioEl = new Audio();
+    alarmAudioEl.src = timerSettings.customSoundDataUrl;
+    alarmAudioEl.loop = true;
+    alarmAudioEl.currentTime = 0;
+    alarmAudioEl.play().catch(()=>{});
+  } else {
+    playTone(timerSettings.soundType);
+    ringIntervalId = setInterval(()=>playTone(timerSettings.soundType), 1600);
+  }
+  if(navigator.vibrate) navigator.vibrate([400,200,400,200,400,200,400]);
+}
+function stopRinging(){
+  if(ringIntervalId){ clearInterval(ringIntervalId); ringIntervalId=null; }
+  if(alarmAudioEl){ try{ alarmAudioEl.pause(); alarmAudioEl.currentTime=0; }catch(e){} }
+}
+function handleCustomSoundFile(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    timerSettings.customSoundName = file.name;
+    timerSettings.customSoundDataUrl = reader.result;
+    persistTimerSettings();
+    renderContent();
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---------- ACTIONS: TIMER ----------
+function startTimer(){
+  if(timerState.status==='idle'){
+    if(timerSettings.mode==='countdown'){
+      const mins = Number(countdownMinutesVal)||0;
+      if(mins<=0) return;
+      ensureAudioCtx();
+      timerState = {status:'running', startTs:Date.now(), accumulatedMs:0, targetMs: mins*60000};
+    } else {
+      timerState = {status:'running', startTs:Date.now(), accumulatedMs:0, targetMs:null};
+    }
+  } else if(timerState.status==='paused'){
+    ensureAudioCtx();
+    timerState = {...timerState, status:'running', startTs:Date.now()};
+  }
+  persistTimer();
+  renderContent();
+}
+function pauseTimer(){
+  if(timerState.status==='running'){
+    const elapsed = timerState.accumulatedMs + (Date.now()-timerState.startTs);
+    timerState = {...timerState, status:'paused', startTs:null, accumulatedMs:elapsed};
+    persistTimer(); renderContent();
+  }
+}
+function stopTimer(){
+  const elapsed = getElapsedMs();
+  if(elapsed > 500){
+    const now = new Date();
+    sessions = [...sessions, {id:genId(), dateKey: toKey(now), durationMs: elapsed, endedAt: now.getTime()}];
+    persistSessions();
+  }
+  timerState = {status:'idle', startTs:null, accumulatedMs:0, targetMs:null};
+  persistTimer(); renderContent();
+}
+function completeCountdown(){
+  const now = new Date();
+  const dur = timerState.targetMs;
+  sessions = [...sessions, {id:genId(), dateKey:toKey(now), durationMs:dur, endedAt:now.getTime()}];
+  persistSessions();
+  timerState = {status:'done', startTs:null, accumulatedMs:dur, targetMs:dur};
+  persistTimer();
+  startRinging();
+  renderAlarmBanner();
+  if(currentTab==='timer') renderContent();
+}
+function dismissAlarm(){
+  stopRinging();
+  timerState = {status:'idle', startTs:null, accumulatedMs:0, targetMs:null};
+  persistTimer();
+  renderAlarmBanner();
+  renderContent();
+}
+function aggregateByDay(){
+  const map = {};
+  for(const s of sessions){ map[s.dateKey] = (map[s.dateKey]||0) + s.durationMs; }
+  return Object.entries(map).sort((a,b)=> b[0].localeCompare(a[0]));
+}
+function tickCheck(){
+  if(timerState.status==='running' && timerSettings.mode==='countdown' && timerState.targetMs!=null){
+    const remaining = timerState.targetMs - getElapsedMs();
+    if(remaining<=0){ completeCountdown(); return; }
+  }
+  if(currentTab==='timer'){
+    const disp = document.getElementById('timerDisplay');
+    if(disp){
+      let ms;
+      if(timerSettings.mode==='countdown'){
+        if(timerState.status==='running') ms = Math.max(0, timerState.targetMs-getElapsedMs());
+        else if(timerState.status==='paused') ms = Math.max(0, timerState.targetMs-timerState.accumulatedMs);
+        else ms = 0;
+      } else {
+        ms = getElapsedMs();
+      }
+      disp.textContent = formatDuration(ms);
+    }
+  }
+}
+
+// ---------- RESET ----------
+function resetAll(){
+  localStorage.removeItem(LS.weekly); localStorage.removeItem(LS.checked); localStorage.removeItem(LS.subjects);
+  localStorage.removeItem(LS.timer); localStorage.removeItem(LS.sessions); localStorage.removeItem(LS.settings);
+  stopRinging();
+  weeklyPattern={}; checkedDates={}; subjects=[];
+  timerState={status:'idle',startTs:null,accumulatedMs:0,targetMs:null};
+  sessions=[];
+  timerSettings={mode:'countup', countdownMinutes:25, soundType:'beep', customSoundName:null, customSoundDataUrl:null, customSoundPersisted:true};
+  countdownMinutesVal='25';
+  selectedSubjectId=null; selectedMaterialId=null; showResetConfirm=false;
+  renderResetSlot(); renderAlarmBanner(); renderContent();
+}
+
+// ---------- RENDER: HEADER / RESET / ALARM ----------
+function renderResetSlot(){
+  const slot = document.getElementById('resetConfirmSlot');
+  if(!showResetConfirm){ slot.innerHTML=''; return; }
+  slot.innerHTML = `
+    <div class="reset-confirm">
+      <p>Hapus semua jadwal, centang, catatan, dan riwayat timer? Tindakan ini tidak bisa dibatalkan.</p>
+      <div class="row-gap">
+        <button class="btn btn-warn" data-action="resetYes">Ya, hapus semua</button>
+        <button class="btn btn-ghost" data-action="resetNo">Batal</button>
+      </div>
+    </div>`;
+}
+function renderAlarmBanner(){
+  const el = document.getElementById('alarmBanner');
+  if(timerState.status==='done'){
+    el.style.display='flex';
+    el.innerHTML = `<span>⏰ Waktu belajar habis!</span><button data-action="dismissAlarm">Matikan</button>`;
+  } else {
+    el.style.display='none';
+    el.innerHTML='';
+  }
+}
+
+// ---------- RENDER: JADWAL ----------
+function renderKalender(){
+  const weeks = buildWeeks(viewDate);
+  const todayKey = toKey(new Date());
+  const ym = `${viewDate.getFullYear()}-${String(viewDate.getMonth()+1).padStart(2,'0')}`;
+  const monthChecks = Object.keys(checkedDates).filter(k=>k.startsWith(ym)).length;
+  const totalChecks = Object.keys(checkedDates).length;
+
+  let html = `
+    <div class="month-nav">
+      <button class="icon-btn" data-action="prevMonth">‹</button>
+      <div>
+        <div class="month-label">${MONTHS[viewDate.getMonth()]} ${viewDate.getFullYear()}</div>
+        <div style="text-align:center;"><button class="today-link" data-action="gotoToday">ke bulan ini</button></div>
+      </div>
+      <button class="icon-btn" data-action="nextMonth">›</button>
+    </div>
+
+    <div class="section-label">POLA MINGGUAN — ketuk hari untuk atur</div>
+    <div class="weekly-grid">`;
+
+  DAY_SHORT.forEach((d, idx) => {
+    if(editingDayIdx === idx){
+      html += `<div class="day-edit"><input id="dayInput-${idx}" data-idx="${idx}" data-role="dayInput" value="${esc(dayInputVal)}" placeholder="mapel"></div>`;
+    } else {
+      const val = weeklyPattern[idx];
+      html += `<button class="day-chip ${val?'active':''}" data-action="editDay" data-idx="${idx}">
+        <div class="dname">${d}</div>
+        <div class="dsubj">${val ? esc(val) : '–'}</div>
+      </button>`;
+    }
+  });
+
+  html += `</div>
+
+    <div class="cal-card">
+      <div class="cal-head">${DAY_SHORT.map(d=>`<div>${d}</div>`).join('')}</div>`;
+
+  weeks.forEach(week => {
+    html += `<div class="cal-week">`;
+    week.forEach(cell => {
+      const key = toKey(cell.date);
+      const checked = !!checkedDates[key];
+      const isToday = key === todayKey;
+      const wIdx = dayIndexMon(cell.date);
+      const subj = weeklyPattern[wIdx];
+      let cls = 'cal-cell';
+      if(!cell.inMonth) cls += ' out';
+      if(checked) cls += ' checked';
+      if(isToday) cls += ' today';
+      html += `<button class="${cls}" data-action="toggleDate" data-key="${key}">
+        <span class="cal-num">${cell.date.getDate()}</span>
+        ${subj ? `<span class="cal-subj">${esc(subj)}</span>` : '<span></span>'}
+        ${checked ? '<span class="stamp">✓</span>' : ''}
+      </button>`;
+    });
+    html += `</div>`;
+  });
+
+  html += `</div>
+    <div class="stats-line"><b>${monthChecks}</b> hari tercentang bulan ini</div>
+    <div class="stats-total">Total sejak awal: <b>${totalChecks}</b> hari</div>
+  `;
+  return html;
+}
+
+// ---------- RENDER: CATATAN ----------
+function renderCatatan(){
+  const selSubject = subjects.find(s=>s.id===selectedSubjectId) || null;
+  const selMaterial = selSubject ? selSubject.materials.find(m=>m.id===selectedMaterialId) : null;
+
+  if(selSubject && selMaterial){
+    return `
+      <button class="back-btn" data-action="backToSubject">← ${esc(selSubject.name)}</button>
+      <input class="material-title-input" data-action="editTitle" data-subj="${selSubject.id}" data-mat="${selMaterial.id}" value="${esc(selMaterial.title)}">
+      <textarea class="material-content" data-action="editContent" data-subj="${selSubject.id}" data-mat="${selMaterial.id}" placeholder="Tulis isi materi di sini…">${esc(selMaterial.content)}</textarea>
+      <div style="margin-top:12px;display:flex;justify-content:flex-end;">
+        ${pendingDelete && pendingDelete.type==='material' && pendingDelete.id===selMaterial.id ? `
+          <div class="row-gap">
+            <span style="font-size:12.5px;color:var(--warn);">Hapus materi ini?</span>
+            <button class="btn btn-warn" data-action="confirmDeleteMaterial" data-subj="${selSubject.id}" data-mat="${selMaterial.id}">Ya, hapus</button>
+            <button class="btn btn-ghost" data-action="cancelDelete">Batal</button>
+          </div>` : `
+          <button class="btn btn-warn-soft" data-action="askDeleteMaterial" data-mat="${selMaterial.id}">🗑 Hapus materi</button>`}
+      </div>`;
+  }
+
+  if(selSubject){
+    let html = `<button class="back-btn" data-action="backToList">← Semua subjek</button>
+      <div class="page-title">${esc(selSubject.name)}</div>`;
+    if(selSubject.materials.length === 0 && !addingMaterial){
+      html += `<div class="empty-hint">Belum ada materi. Tambahkan yang pertama.</div>`;
+    }
+    selSubject.materials.forEach(m => {
+      html += `<button class="material-row" data-action="openMaterial" data-mat="${m.id}">
+        <span class="icon-emoji">📄</span>
+        <div style="flex:1;min-width:0;">
+          <div class="mtitle">${esc(m.title)}</div>
+          <div class="mpreview">${esc(m.content ? m.content.slice(0,60) : 'Belum ada isi')}</div>
+        </div>
+      </button>`;
+    });
+    if(addingMaterial){
+      html += `<div class="form-box">
+        <input id="newMaterialTitle" data-role="materialTitle" value="${esc(materialTitleVal)}" placeholder="Judul materi">
+        <textarea data-role="materialContent" placeholder="Isi materi (boleh dikosongkan dulu)">${esc(materialContentVal)}</textarea>
+        <div class="row-gap">
+          <button class="btn btn-accent" data-action="saveMaterial" data-subj="${selSubject.id}">Simpan</button>
+          <button class="btn btn-ghost" data-action="cancelAddMaterial">Batal</button>
+        </div>
+      </div>`;
+    } else {
+      html += `<button class="add-row-btn" data-action="startAddMaterial">+ Tambah materi</button>`;
+    }
+    html += `<div class="danger-zone">`;
+    if(pendingDelete && pendingDelete.type==='subject' && pendingDelete.id===selSubject.id){
+      html += `<p style="font-size:12.5px;color:var(--warn);margin:0 0 8px;">Hapus subjek "${esc(selSubject.name)}" beserta semua materinya?</p>
+        <div class="row-gap">
+          <button class="btn btn-warn" data-action="confirmDeleteSubject" data-subj="${selSubject.id}">Ya, hapus subjek</button>
+          <button class="btn btn-ghost" data-action="cancelDelete">Batal</button>
+        </div>`;
+    } else {
+      html += `<button class="btn btn-warn-soft" data-action="askDeleteSubject" data-subj="${selSubject.id}">🗑 Hapus subjek ini</button>`;
+    }
+    html += `</div>`;
+    return html;
+  }
+
+  let html = `<div class="page-title">Catatan</div>`;
+  if(subjects.length === 0 && !addingSubject){
+    html += `<div class="empty-hint">Belum ada subjek. Buat yang pertama, misal "Matematika".</div>`;
+  }
+  subjects.forEach(s => {
+    html += `<button class="subject-card" data-action="openSubject" data-subj="${s.id}">
+      <div>
+        <div class="sname">${esc(s.name)}</div>
+        <div class="scount">${s.materials.length} materi</div>
+      </div>
+      <span class="icon-emoji">📖</span>
+    </button>`;
+  });
+  if(addingSubject){
+    html += `<div class="form-box" style="display:flex;gap:8px;align-items:center;">
+      <input id="newSubjectInput" data-role="newSubject" value="${esc(newSubjectVal)}" placeholder="Nama subjek, misal Matematika" style="flex:1;margin-bottom:0;">
+      <button class="btn btn-accent" data-action="saveSubject">Simpan</button>
+      <button class="btn btn-ghost" data-action="cancelAddSubject">✕</button>
+    </div>`;
+  } else {
+    html += `<button class="add-row-btn" data-action="startAddSubject">+ Tambah subjek</button>`;
+  }
+  return html;
+}
+
+// ---------- RENDER: TIMER ----------
+function renderTimer(){
+  const isCountdown = timerSettings.mode==='countdown';
+  let displayMs;
+  if(isCountdown){
+    if(timerState.status==='running') displayMs = Math.max(0, timerState.targetMs - getElapsedMs());
+    else if(timerState.status==='paused') displayMs = Math.max(0, timerState.targetMs - timerState.accumulatedMs);
+    else if(timerState.status==='done') displayMs = 0;
+    else displayMs = (Number(countdownMinutesVal)||0)*60000;
+  } else {
+    displayMs = getElapsedMs();
+  }
+
+  const statusLabel = timerState.status==='running' ? (isCountdown? 'Sedang menghitung mundur…':'Sedang berjalan…')
+    : timerState.status==='paused' ? 'Dijeda'
+    : timerState.status==='done' ? 'Selesai — waktunya habis'
+    : 'Belum mulai';
+
+  let actions='';
+  if(timerState.status==='idle'){
+    actions = `<button class="timer-btn start" data-action="timerStart">▶ Mulai</button>`;
+  } else if(timerState.status==='running'){
+    actions = `<button class="timer-btn pause" data-action="timerPause">❚❚ Jeda</button><button class="timer-btn stop" data-action="timerStop">■ Selesai</button>`;
+  } else if(timerState.status==='paused'){
+    actions = `<button class="timer-btn start" data-action="timerStart">▶ Lanjutkan</button><button class="timer-btn stop" data-action="timerStop">■ Selesai</button>`;
+  } else if(timerState.status==='done'){
+    actions = `<button class="timer-btn stop" data-action="dismissAlarm">Matikan alarm</button>`;
+  }
+
+  const modeLocked = timerState.status!=='idle';
+  const modeSwitch = `
+    <div class="mode-switch">
+      <button class="mode-btn ${!isCountdown?'active':''}" data-action="setModeCountup" ${modeLocked?'disabled':''}>Maju (stopwatch)</button>
+      <button class="mode-btn ${isCountdown?'active':''}" data-action="setModeCountdown" ${modeLocked?'disabled':''}>Mundur (timer)</button>
+    </div>`;
+
+  let countdownConfig = '';
+  if(isCountdown && timerState.status==='idle'){
+    countdownConfig = `
+      <div class="config-box">
+        <div class="section-label">DURASI (MENIT)</div>
+        <div class="row-gap" style="margin-bottom:4px;">
+          <input type="number" min="1" id="countdownMinutesInput" data-role="countdownMinutes" value="${esc(countdownMinutesVal)}" class="number-input">
+          <button class="btn btn-ghost" data-action="presetMinutes" data-val="10">10</button>
+          <button class="btn btn-ghost" data-action="presetMinutes" data-val="25">25</button>
+          <button class="btn btn-ghost" data-action="presetMinutes" data-val="45">45</button>
+          <button class="btn btn-ghost" data-action="presetMinutes" data-val="60">60</button>
+        </div>
+      </div>`;
+  }
+
+  let soundConfig = '';
+  if(timerState.status==='idle'){
+    soundConfig = `
+      <div class="config-box">
+        <div class="section-label">NADA ALARM</div>
+        <select id="soundTypeSelect" data-role="soundType" class="select-input">
+          <option value="beep" ${timerSettings.soundType==='beep'?'selected':''}>Beep sederhana</option>
+          <option value="bell" ${timerSettings.soundType==='bell'?'selected':''}>Bel</option>
+          <option value="alarm" ${timerSettings.soundType==='alarm'?'selected':''}>Alarm berdenyut</option>
+          <option value="custom" ${timerSettings.soundType==='custom'?'selected':''}>File audio sendiri</option>
+        </select>
+        ${timerSettings.soundType==='custom' ? `
+          <input type="file" accept="audio/*" id="customSoundInput" data-role="customSound" style="margin-bottom:6px;">
+          ${timerSettings.customSoundName ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Dipakai: ${esc(timerSettings.customSoundName)}${timerSettings.customSoundPersisted===false? ' (file besar, hanya untuk sesi ini)':''}</div>` : ''}
+        ` : ''}
+        <button class="btn btn-ghost" data-action="testSound">🔊 Coba bunyi</button>
+      </div>`;
+  }
+
+  const byDay = aggregateByDay();
+  const grandTotal = sessions.reduce((sum,s)=>sum+s.durationMs,0);
+  let historyHtml='';
+  if(byDay.length===0){ historyHtml = `<div class="empty-hint">Belum ada riwayat belajar. Mulai timer untuk mencatat sesi pertama.</div>`; }
+  else { byDay.forEach(([key,ms])=>{ historyHtml += `<div class="history-item"><span class="hdate">${formatDateKeyLong(key)}</span><span class="hdur">${formatDurationHuman(ms)}</span></div>`; }); }
+
+  return `
+    ${modeSwitch}
+    <div class="timer-wrap">
+      <div class="timer-display" id="timerDisplay">${formatDuration(displayMs)}</div>
+      <div class="timer-status">${statusLabel}</div>
+      <div class="timer-actions">${actions}</div>
+    </div>
+    ${countdownConfig}
+    ${soundConfig}
+    <div class="history-title">RIWAYAT PER HARI</div>
+    ${historyHtml}
+    <div class="grand-total">
+      <div class="gtlabel">TOTAL WAKTU BELAJAR KESELURUHAN</div>
+      <div class="gtval">${formatDurationHuman(grandTotal)}</div>
+    </div>
+  `;
+}
+
+// ---------- MAIN RENDER ----------
+function renderContent(){
+  const el = document.getElementById('content');
+  if(currentTab==='kalender') el.innerHTML = renderKalender();
+  else if(currentTab==='catatan') el.innerHTML = renderCatatan();
+  else el.innerHTML = renderTimer();
+
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab===currentTab));
+
+  if(editingDayIdx !== null){
+    const inp = document.getElementById(`dayInput-${editingDayIdx}`);
+    if(inp){ inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+  }
+  if(addingSubject){ const inp = document.getElementById('newSubjectInput'); if(inp) inp.focus(); }
+  if(addingMaterial){ const inp = document.getElementById('newMaterialTitle'); if(inp) inp.focus(); }
+}
+
+// ---------- EVENT DELEGATION ----------
+const contentEl = document.getElementById('content');
+
+contentEl.addEventListener('click', e => {
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  const action = t.dataset.action;
+  switch(action){
+    case 'prevMonth': viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth()-1, 1); renderContent(); break;
+    case 'nextMonth': viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth()+1, 1); renderContent(); break;
+    case 'gotoToday': viewDate = new Date(); viewDate.setDate(1); renderContent(); break;
+    case 'editDay': openDayEdit(Number(t.dataset.idx)); break;
+    case 'toggleDate': toggleDate(t.dataset.key); break;
+
+    case 'openSubject': selectedSubjectId = t.dataset.subj; selectedMaterialId=null; renderContent(); break;
+    case 'backToList': selectedSubjectId=null; selectedMaterialId=null; addingMaterial=false; pendingDelete=null; renderContent(); break;
+    case 'backToSubject': selectedMaterialId=null; pendingDelete=null; renderContent(); break;
+    case 'openMaterial': selectedMaterialId = t.dataset.mat; renderContent(); break;
+
+    case 'startAddSubject': addingSubject=true; newSubjectVal=''; renderContent(); break;
+    case 'cancelAddSubject': addingSubject=false; newSubjectVal=''; renderContent(); break;
+    case 'saveSubject': addSubject(); break;
+
+    case 'startAddMaterial': addingMaterial=true; materialTitleVal=''; materialContentVal=''; renderContent(); break;
+    case 'cancelAddMaterial': addingMaterial=false; materialTitleVal=''; materialContentVal=''; renderContent(); break;
+    case 'saveMaterial': addMaterial(t.dataset.subj); break;
+
+    case 'askDeleteSubject': pendingDelete={type:'subject', id:t.dataset.subj}; renderContent(); break;
+    case 'confirmDeleteSubject': deleteSubject(t.dataset.subj); break;
+    case 'askDeleteMaterial': pendingDelete={type:'material', id:t.dataset.mat}; renderContent(); break;
+    case 'confirmDeleteMaterial': deleteMaterial(t.dataset.subj, t.dataset.mat); break;
+    case 'cancelDelete': pendingDelete=null; renderContent(); break;
+
+    case 'timerStart': startTimer(); break;
+    case 'timerPause': pauseTimer(); break;
+    case 'timerStop': stopTimer(); break;
+    case 'dismissAlarm': dismissAlarm(); break;
+    case 'setModeCountup': if(timerState.status==='idle'){ timerSettings.mode='countup'; persistTimerSettings(); renderContent(); } break;
+    case 'setModeCountdown': if(timerState.status==='idle'){ timerSettings.mode='countdown'; persistTimerSettings(); renderContent(); } break;
+    case 'presetMinutes': countdownMinutesVal = t.dataset.val; timerSettings.countdownMinutes = Number(t.dataset.val); persistTimerSettings(); renderContent(); break;
+    case 'testSound': testSoundPreview(); break;
+  }
+});
+
+contentEl.addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset.role === 'dayInput'){ dayInputVal = t.value; }
+  else if(t.dataset.role === 'newSubject'){ newSubjectVal = t.value; }
+  else if(t.dataset.role === 'materialTitle'){ materialTitleVal = t.value; }
+  else if(t.dataset.role === 'materialContent'){ materialContentVal = t.value; }
+  else if(t.dataset.role === 'countdownMinutes'){ countdownMinutesVal = t.value; }
+  else if(t.dataset.action === 'editTitle'){ updateMaterialField(t.dataset.subj, t.dataset.mat, 'title', t.value); }
+  else if(t.dataset.action === 'editContent'){ updateMaterialField(t.dataset.subj, t.dataset.mat, 'content', t.value); }
+});
+
+contentEl.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset.role === 'soundType'){ timerSettings.soundType = t.value; persistTimerSettings(); renderContent(); }
+  else if(t.dataset.role === 'customSound'){ const f = t.files && t.files[0]; if(f) handleCustomSoundFile(f); }
+  else if(t.dataset.role === 'countdownMinutes'){ const v = Number(t.value)||25; timerSettings.countdownMinutes=v; countdownMinutesVal=String(v); persistTimerSettings(); }
+});
+
+contentEl.addEventListener('keydown', e => {
+  const t = e.target;
+  if(t.dataset.role === 'dayInput'){
+    if(e.key === 'Enter') saveDayPattern(Number(t.dataset.idx));
+    if(e.key === 'Escape') cancelDayEdit();
+  }
+  if(t.dataset.role === 'newSubject' && e.key === 'Enter') addSubject();
+});
+
+contentEl.addEventListener('focusout', e => {
+  const t = e.target;
+  if(t.dataset.role === 'dayInput') saveDayPattern(Number(t.dataset.idx));
+});
+
+// header / nav / alarm listeners (static, attached once)
+document.getElementById('resetToggleBtn').addEventListener('click', () => { showResetConfirm = !showResetConfirm; renderResetSlot(); });
+document.getElementById('resetConfirmSlot').addEventListener('click', e => {
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  if(t.dataset.action==='resetYes') resetAll();
+  if(t.dataset.action==='resetNo'){ showResetConfirm=false; renderResetSlot(); }
+});
+document.getElementById('alarmBanner').addEventListener('click', e => {
+  const t = e.target.closest('[data-action]');
+  if(!t) return;
+  if(t.dataset.action==='dismissAlarm') dismissAlarm();
+});
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => { currentTab = btn.dataset.tab; renderContent(); });
+});
+
+// global 1-second tick: also detects countdown completion even outside Timer tab
+setInterval(tickCheck, 1000);
+
+// ---------- INIT ----------
+function initCheckOnLoad(){
+  if(timerState.status==='running' && timerSettings.mode==='countdown' && timerState.targetMs!=null){
+    const remaining = timerState.targetMs - getElapsedMs();
+    if(remaining<=0){ completeCountdown(); }
+  }
+  renderAlarmBanner();
+}
+renderResetSlot();
+initCheckOnLoad();
+renderContent();
+</script>
+</body>
+</html>
